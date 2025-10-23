@@ -6,7 +6,7 @@ namespace dispatcher::queue {
 
 struct QueueOptions {
     bool bounded;
-    std::optional<int> capacity;
+    std::optional<size_t> capacity;
 };
 
 class IQueue {

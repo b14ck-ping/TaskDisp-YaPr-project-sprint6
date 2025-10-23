@@ -10,7 +10,9 @@
 using namespace dispatcher;
 
 int main() {
-    TaskDispatcher td(std::thread::hardware_concurrency());
+    size_t threads_cnt = std::thread::hardware_concurrency();
+
+    TaskDispatcher td(threads_cnt);
     std::vector<std::jthread> threads;
 
     for (int i = 0; i < 5; ++i) {
