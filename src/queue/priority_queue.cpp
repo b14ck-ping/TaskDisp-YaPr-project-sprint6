@@ -1,6 +1,7 @@
 #include "queue/priority_queue.hpp"
 #include "queue/bounded_queue.hpp"
 #include "queue/queue.hpp"
+#include <atomic>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -8,17 +9,20 @@
 namespace dispatcher::queue {
 
 PriorityQueue::PriorityQueue(const std::unordered_map<TaskPriority, QueueOptions> &qp) {
+    if (qp.empty()) {
+        throw std::invalid_argument("Queue configuration cannot be empty");
+    }
+
     for (const auto &[prior, opt] : qp) {
+        if (opt.bounded && (!opt.capacity.has_value() || opt.capacity.value() == 0))
+            throw std::invalid_argument("Bounded queue requires non-zero capacity");
+
         if (opt.bounded) {
-            if (opt.capacity.has_value() && opt.capacity.value() != 0) {
-                std::shared_ptr<IQueue> qptr = std::make_shared<BoundedQueue>(opt.capacity.value());
-                queues_.emplace(prior,
-                                std::move(qptr));  // TODO use swap with constructed pointer to avoid exception troubles
-            } else {
-                throw std::invalid_argument("Bounded queue requires non-zero capacity");
-            }
+            std::shared_ptr<IQueue> qptr = std::make_shared<BoundedQueue>(opt.capacity.value());
+            queues_.emplace(prior, std::move(qptr));
         } else {
-            queues_.emplace(prior, std::make_shared<UnboundedQueue>());
+            std::shared_ptr<IQueue> qptr = std::make_shared<UnboundedQueue>();
+            queues_.emplace(prior, std::move(qptr));
         }
     }
 }
@@ -38,9 +42,11 @@ void PriorityQueue::push(TaskPriority priority, std::function<void()> task) {
 std::optional<std::function<void()>> PriorityQueue::pop() {
     std::unique_lock lk(cv_mutex_);
 
-    cv_.wait(lk, [this] { return shutdown_.load() || total_items_.load() > 0; });
+    cv_.wait(lk, [this] {
+        return shutdown_.load(std::memory_order_acquire) || total_items_.load(std::memory_order_acquire) > 0;
+    });
 
-    if (shutdown_.load() && total_items_.load() == 0)
+    if (shutdown_.load(std::memory_order_acquire) && total_items_.load(std::memory_order_acquire) == 0)
         return std::nullopt;
 
     while (true) {
@@ -55,7 +61,7 @@ std::optional<std::function<void()>> PriorityQueue::pop() {
             }
         }
 
-        if (shutdown_.load() && total_items_.load() == 0)
+        if (shutdown_.load(std::memory_order_acquire) && total_items_.load(std::memory_order_acquire) == 0)
             return std::nullopt;
 
         cv_.wait(lk);
@@ -63,10 +69,8 @@ std::optional<std::function<void()>> PriorityQueue::pop() {
 }
 
 void PriorityQueue::shutdown() {
-    shutdown_.store(true);
-    cv_.notify_all();  // wake up waiting pop() calls
+    shutdown_.store(true, std::memory_order_release);
+    cv_.notify_all();
 }
-
-PriorityQueue::~PriorityQueue() {}
 
 }  // namespace dispatcher::queue

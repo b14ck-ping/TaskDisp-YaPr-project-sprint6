@@ -34,7 +34,7 @@ public:
 
     void shutdown();
 
-    ~PriorityQueue();
+    ~PriorityQueue() {}
 };
 
 }  // namespace dispatcher::queue

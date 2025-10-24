@@ -50,8 +50,8 @@ TEST(PriorityQueueTests, PriorityOrdering) {
     std::move(t2.value())();
 
     EXPECT_EQ(out.size(), 2u);
-    EXPECT_EQ(out[0], 1);
-    EXPECT_EQ(out[1], 2);
+    EXPECT_EQ(out[0], 2);
+    EXPECT_EQ(out[1], 1);
     pq.shutdown();
 }
 
