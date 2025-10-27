@@ -18,10 +18,10 @@ PriorityQueue::PriorityQueue(const std::unordered_map<TaskPriority, QueueOptions
             throw std::invalid_argument("Bounded queue requires non-zero capacity");
 
         if (opt.bounded) {
-            std::shared_ptr<IQueue> qptr = std::make_shared<BoundedQueue>(opt.capacity.value());
+            auto qptr = std::make_unique<BoundedQueue>(opt.capacity.value());
             queues_.emplace(prior, std::move(qptr));
         } else {
-            std::shared_ptr<IQueue> qptr = std::make_shared<UnboundedQueue>();
+            auto qptr = std::make_unique<UnboundedQueue>();
             queues_.emplace(prior, std::move(qptr));
         }
     }

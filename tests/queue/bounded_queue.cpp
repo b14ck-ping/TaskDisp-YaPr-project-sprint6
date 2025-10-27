@@ -28,7 +28,7 @@ TEST(BoundedQueueTests, CapacityBlockingBehavior) {
     std::atomic<bool> producer_done{false};
     std::atomic<bool> reached_second{false};
 
-    std::thread producer([&]() {
+    std::jthread producer([&]() {
         q.push([]() {});
         reached_second.store(true, std::memory_order_release);
         q.push([]() {});
@@ -53,7 +53,6 @@ TEST(BoundedQueueTests, CapacityBlockingBehavior) {
     }
 
     EXPECT_TRUE(producer_done.load());
-    producer.join();
 }
 
 TEST(BoundedQueueTests, FIFOOrder) {
@@ -93,7 +92,7 @@ TEST(BoundedQueueTests, ConcurrentProducersConsumers) {
     BoundedQueue q(capacity);
     std::atomic<int> executed{0};
 
-    std::vector<std::thread> prod_threads;
+    std::vector<std::jthread> prod_threads;
     for (int p = 0; p < producers; ++p) {
         prod_threads.emplace_back([&q, per_producer]() {
             for (int i = 0; i < per_producer; ++i)
@@ -101,7 +100,7 @@ TEST(BoundedQueueTests, ConcurrentProducersConsumers) {
         });
     }
 
-    std::vector<std::thread> cons_threads;
+    std::vector<std::jthread> cons_threads;
     for (int c = 0; c < consumers; ++c) {
         cons_threads.emplace_back([&q, &executed, total]() {
             while (executed.load(std::memory_order_relaxed) < total) {
@@ -115,11 +114,6 @@ TEST(BoundedQueueTests, ConcurrentProducersConsumers) {
             }
         });
     }
-
-    for (auto &t : prod_threads)
-        t.join();
-    for (auto &t : cons_threads)
-        t.join();
 
     EXPECT_EQ(executed.load(), total);
 }

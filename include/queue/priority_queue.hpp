@@ -17,7 +17,7 @@
 namespace dispatcher::queue {
 
 class PriorityQueue {
-    std::map<TaskPriority, std::shared_ptr<IQueue>> queues_;
+    std::map<TaskPriority, std::unique_ptr<IQueue>> queues_;
     std::atomic<bool> shutdown_ = false;
 
     std::atomic<size_t> total_items_{0};
