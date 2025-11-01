@@ -9,12 +9,13 @@
 namespace dispatcher {
 
 class TaskDispatcher {
-    // здесь ваш код
+    std::shared_ptr<queue::PriorityQueue> tasksQueue;
+    std::unique_ptr<thread_pool::ThreadPool> pool_;
+
 public:
-    // TaskDispatcher(size_t thread_count, ?);
+    TaskDispatcher(size_t thread_count, size_t normalCnt = 0, size_t highCnt = 1000);
 
     void schedule(TaskPriority priority, std::function<void()> task);
-    ~TaskDispatcher();
 };
 
 }  // namespace dispatcher
